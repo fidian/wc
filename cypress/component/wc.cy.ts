@@ -50,6 +50,22 @@ class Shadow extends Wcs {
     }
 }
 
+// Passes content to a component that has a slot and to one that replaces it.
+class Content extends Wc {
+    state = this.reactive({ content: '<img>' });
+
+    render() {
+        const content = this.state.content;
+        return html`<wc-slot>${content}</wc-slot><wc-inner>${content}</wc-inner>`;
+    }
+}
+
+customElements.define('wc-content', Content);
+customElements.define('wc-slot', class extends Wcs {
+    render() {
+        return html`<slot></slot>`;
+    }
+});
 customElements.define('wc-inner', Inner);
 customElements.define('wc-outer', Outer);
 customElements.define('wc-shadow', Shadow);
@@ -79,6 +95,71 @@ describe('Wc', () => {
         expect(element.querySelector('i').textContent).to.equal('2');
         element.remove();
         expect(element.log.slice(4)).to.deep.equal(['unmount']);
+    });
+
+    it('skips a pending update when removed', async () => {
+        add('wc-outer');
+        element.state.count = 1;
+        element.remove();
+        await frame();
+        expect(element.log).to.deep.equal([
+            'init', 'update', 'mount', 'unmount',
+        ]);
+
+        // Changes while removed are shown when it is added again.
+        element.state.count = 2;
+        await frame();
+        expect(element.log.length).to.equal(4);
+        document.body.append(element);
+        expect(element.querySelector('i').textContent).to.equal('2');
+        element.state.count = 3;
+        await frame();
+        expect(element.querySelector('i').textContent).to.equal('3');
+    });
+
+    it('updates when moved or added again before the update', async () => {
+        add('wc-outer');
+        const parent = document.createElement('div');
+        document.body.append(parent);
+        element.state.count = 1;
+        parent.append(element);
+        await frame();
+        expect(element.querySelector('i').textContent).to.equal('1');
+        element.state.count = 2;
+        element.remove();
+        element.state.count = 3;
+        parent.append(element);
+        await frame();
+        expect(element.querySelector('i').textContent).to.equal('3');
+        element.state.count = 4;
+        await frame();
+        expect(element.querySelector('i').textContent).to.equal('4');
+        parent.remove();
+    });
+
+    for (const content of ['<img>', 'text']) {
+        it(`removes slotted content that becomes empty: ${content}`, async () => {
+            add('wc-content');
+            element.state.content = content;
+            await frame();
+            const slot = element.querySelector('wc-slot');
+            const inner = element.querySelector('wc-inner');
+            expect(slot.innerHTML).to.equal(content);
+            element.state.content = '';
+            await frame();
+            expect(element.querySelector('wc-slot')).to.equal(slot);
+            expect(slot.innerHTML).to.equal('');
+            expect(element.querySelector('wc-inner')).to.equal(inner);
+        });
+    }
+
+    it('keeps what a component rendered when its content becomes empty', async () => {
+        add('wc-content');
+        const inner = element.querySelector('wc-inner');
+        expect(inner.textContent).to.equal('inner');
+        element.state.content = '';
+        await frame();
+        expect(inner.textContent).to.equal('inner');
     });
 
     it('leaves bindings and content of nested components alone', async () => {

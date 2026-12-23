@@ -1,3 +1,8 @@
+# 1.3.0 -> 1.3.1
+
+* State changes no longer update an element that is not on the page. It is rendered with the newest state when it is added again.
+* Elements that become empty in the template lose their old children, even when those have no text, like `<img>`. This includes the content that was passed to the `<slot>` of a component.
+
 # 1.2 -> 1.3
 
 * `Wcs` extends `Wc` and now renders. Before, it only attached a shadow root.

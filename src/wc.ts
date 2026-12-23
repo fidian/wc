@@ -48,7 +48,12 @@ export class Wc extends Base {
 
                     this._timeout ??= requestAnimationFrame(() => {
                         this._timeout = null;
-                        this._update();
+
+                        // Elements render when they are added to the page, so
+                        // nothing is lost by skipping this when removed.
+                        if (this.isConnected) {
+                            this._update();
+                        }
                     });
                 }
 

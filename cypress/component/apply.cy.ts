@@ -25,6 +25,29 @@ describe('apply', () => {
         expect(root.innerHTML).to.equal('<p></p>');
     });
 
+    it('removes children without text when an element becomes empty', () => {
+        apply(root, html`<div class="a"><p><img></p><br></div>`);
+        const div = root.firstChild;
+        apply(root, html`<div class="b"></div>`);
+        expect(root.innerHTML).to.equal('<div class="b"></div>');
+        expect(root.firstChild).to.equal(div);
+    });
+
+    it('removes nested children without text', () => {
+        apply(root, html`<div><p><img></p><b>x</b></div>`);
+        apply(root, html`<div><p></p><b>x</b></div>`);
+        expect(root.innerHTML).to.equal('<div><p></p><b>x</b></div>');
+    });
+
+    it('keeps children that scripts add to elements that stay empty', () => {
+        apply(root, html`<div class="a"></div>`);
+        root.firstElementChild!.append(document.createElement('canvas'));
+        apply(root, html`<div class="b"></div>`);
+        expect(root.innerHTML).to.equal(
+            '<div class="b"><canvas></canvas></div>'
+        );
+    });
+
     it('updates attributes of elements with children', () => {
         apply(root, html`<p id="a" class="x">text</p>`);
         apply(root, html`<p id="b" title="t">text</p>`);

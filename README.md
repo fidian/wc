@@ -10,7 +10,7 @@ Features
 * Full TypeScript support.
 * Internals are exposed so they can be leveraged by other tools.
 * No dependencies.
-* *Super small!* under 1.5k gzipped (1400 bytes when last checked) with everything included.
+* *Super small!* under 1.5k gzipped (1450 bytes when last checked) with everything included.
 * Automatic updates based on state changes. Code is from [@pinjs/cona], which appears to be based on [nho], which was inspired by Vue.
 * HTML template literals for values and event bindings.
 * DOM diffing and updates instead of complete replacement.
@@ -535,7 +535,7 @@ this.emit('valuechange', { oldValue: 1, newValue: 2 }, {
 
 **`this.reactive(state)`**
 
-Create a proxy for a state object. When any value is set to a different value on the state (shallow only, not deeply), the component will automatically be updated.
+Create a proxy for a state object. When any value is set to a different value on the state (shallow only, not deeply), the component will automatically be updated. Elements that are not on the page are not updated. They are rendered with the newest state when they are added.
 
 ```js
 this.state = this.reactive({
