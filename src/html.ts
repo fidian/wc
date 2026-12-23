@@ -5,9 +5,9 @@
  * Changes HTML template literals into DOM elements. It also supplies the
  * lookup data so events and refs can be bound.
  */
-import { attr } from './attr';
-import { each } from './each';
-import { Parsed } from './parsed';
+import { attr } from './attr.js';
+import { each } from './each.js';
+import { Parsed } from './parsed.js';
 
 let mapKey = 0;
 

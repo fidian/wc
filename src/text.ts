@@ -1,4 +1,4 @@
-import { e } from './e';
+import { e } from './e.js';
 
 export const text = (value: string): string => {
     const p = e('p');

@@ -1,4 +1,4 @@
-import { each } from './each';
+import { each } from './each.js';
 
 export class Parsed {
     s = '';
@@ -18,7 +18,7 @@ export class Parsed {
     b(context: any) {
         const v = this.v;
         each(Object.keys(v), (k) => {
-            v[k] = v[k].bind?.(context) ?? v[k];
+            v[k] = v[k]?.bind?.(context) ?? v[k];
         });
 
         return this;

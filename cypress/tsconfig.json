@@ -4,7 +4,7 @@
         "lib": ["dom", "es2019"],
         "moduleResolution": "nodenext",
         "target": "esNext",
-        "types": ["cypress", "node"],
+        "types": ["cypress"],
         "useDefineForClassFields": false
     },
     "include": ["**/*.ts"]

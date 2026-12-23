@@ -1,20 +1,12 @@
-export interface State {
-    [key: string]: any;
-}
+import { Wc } from './wc.js';
 
-export class Wcs extends HTMLElement {
+export class Wcs extends Wc {
     constructor() {
         super();
         this.attachShadow({ mode: 'open' });
     }
 
-    emit(event: string, detail?: any, options: CustomEventInit = {}) {
-        this.dispatchEvent(
-            new CustomEvent(event, {
-                composed: true,
-                ...options,
-                detail,
-            })
-        );
+    override emit(event: string, detail?: any, options: CustomEventInit = {}) {
+        super.emit(event, detail, { composed: true, ...options });
     }
 }

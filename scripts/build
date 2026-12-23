@@ -6,15 +6,8 @@ status() {
     echo "### $1"
 }
 
-sizeAsJson() {
-    local desc="$1" filename="$2"
-    local line
-    line="{ \"name\": \"$desc\", \"minified\": $(wc -c < dist/"$filename"), \"gzipped\": $(wc -c < dist/"$filename".gz) }"
-    echo "$line"
-}
-
 runTerser() {
-    terser --mangle-props regex=/^_/ --ecma 6 --compress --mangle --module ${@+"$@"}
+    terser --ecma 2020 --compress --mangle --module ${@+"$@"}
 }
 
 status "Clean"

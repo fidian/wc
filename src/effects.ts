@@ -5,7 +5,7 @@ interface EffectInfo {
     v: any;
 }
 
-import { each } from './each';
+import { each } from './each.js';
 
 export class Effects {
     private _effects?: Map<EffectFunction, EffectInfo>;

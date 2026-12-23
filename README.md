@@ -1,7 +1,7 @@
 Wc - Minimal Web Component Framework
 ====================================
 
-What can you get in just over 1k of gzipped JavaScript? How about an easier way to create custom elements using a web component framework? What if it included automatic updates to the DOM when properties change? How about binding to events and emitting your own events?
+What can you get in under 1.5k of gzipped JavaScript? How about an easier way to create custom elements using a web component framework? What if it included automatic updates to the DOM when properties change? How about binding to events and emitting your own events?
 
 Features
 --------
@@ -10,7 +10,7 @@ Features
 * Full TypeScript support.
 * Internals are exposed so they can be leveraged by other tools.
 * No dependencies.
-* *Super small!* about 1k gzipped (1200 bytes when last checked) with everything included.
+* *Super small!* under 1.5k gzipped (1400 bytes when last checked) with everything included.
 * Automatic updates based on state changes. Code is from [@pinjs/cona], which appears to be based on [nho], which was inspired by Vue.
 * HTML template literals for values and event bindings.
 * DOM diffing and updates instead of complete replacement.
@@ -87,10 +87,12 @@ Counter Example
 ---------------
 
 ```js
-import { html, text, Wc } from '@fidian/wc';
+import { Effects, html, ref, text, Wc } from '@fidian/wc';
 
 customElements.define('my-counter', class extends Wc {
-    constuctor() {
+    constructor() {
+        super();
+
         // Create a component state. Updates to any property in this state will
         // automatically trigger view updates. The property values are only
         // checked shallowly.
@@ -99,7 +101,7 @@ customElements.define('my-counter', class extends Wc {
         });
 
         // This shows how you can get a DOM reference
-        this.pRef = this.ref();
+        this.pRef = ref(null);
     }
 
     // onInit is called when the element is being attached but before the first
@@ -128,7 +130,7 @@ customElements.define('my-counter', class extends Wc {
         console.log('Updated');
 
         // Showing how to get the DOM element referenced in the template
-        console.log('P ref', this.pRef?.ref);
+        console.log('P ref', this.pRef.ref);
 
         // Check effects whenever the state changes
         this.effects.check();
@@ -165,7 +167,7 @@ customElements.define('my-counter', class extends Wc {
         return html`
             <div class="box">
                 <p ref=${this.pRef}>
-                    Name: ${text(this.state.count)}
+                    Count: ${text(this.state.count)}
                 </p>
                 <button onclick=${this.addCount}>
                     Add count
@@ -187,7 +189,8 @@ Web components are expected to receive input via attributes and properties, and 
 import { Wc, html, text } from '@fidian/wc';
 
 customElements.define('list-parent', class extends Wc {
-    onSetup() {
+    constructor() {
+        super();
         this.itemId = 0;
         this.state = this.reactive({
             items: [],
@@ -196,6 +199,8 @@ customElements.define('list-parent', class extends Wc {
     }
 
     newItem() {
+        this.itemId ++;
+
         // Does not change the array reference, so this will not trigger an
         // update.
         this.state.items.push({
@@ -211,7 +216,7 @@ customElements.define('list-parent', class extends Wc {
         // This does change the array reference and automatically triggers
         // an update.
         this.state.items = this.state.items.map(
-            (item) => { item.label = `Changed ${item.label}` }
+            (item) => ({ ...item, label: `Changed ${item.label}` })
         );
     }
 
@@ -244,7 +249,8 @@ customElements.define('list-parent', class extends Wc {
 customElements.define('list-item', class extends Wc {
     static observedAttributes = ['item-label'];
 
-    onSetup() {
+    constructor() {
+        super();
         this.state = this.reactive({
             label: this.getAttribute('item-label') ?? 'Unknown',
             value: 0
@@ -259,7 +265,7 @@ customElements.define('list-item', class extends Wc {
     }
 
     // Watch for property changes
-    set itemValue(value: number) {
+    set itemValue(value) {
         this.state.value = value;
     }
 
@@ -280,12 +286,12 @@ Shadow DOM
 
 `Wc`-based elements do not use a shadow DOM. When you want to use one, use `Wcs`.
 
-```
-import { Wcs } from 'wc';
+```js
+import { Wcs } from '@fidian/wc';
 
 customElements.define('my-component', class extends Wcs {
     // Fill in your render function here
-}
+});
 ```
 
 This automatically attaches a shadow DOM during construction, uses the shadow root as the render target, and `.emit()` will now use `composed: true` to have events traverse up outside of the shadow root.
@@ -321,9 +327,9 @@ Escape a value so it is safe to embed as an attribute. This is used automaticall
 ```js
 const escaped = attr('A "great" value');
 document.body.innerHTML = `<custom-element value="${escaped}"></custom-element>`;
-````
+```
 
-## `new Effects()`
+### `new Effects()`
 
 Create a new Effects object that detects changes and will call callbacks when changes are detected. If you don't use this, the class is tree-shakeable and will be removed from the build.
 
@@ -352,7 +358,7 @@ Creates a `Parsed` object with the HTML string and the map of values. This is be
 ```js
 const title = 'Heading';
 const click = () => console.log('Heading was clicked');
-const parsed = html`<h1 onclick=${click}>${title}</h1>
+const parsed = html`<h1 onclick=${click}>${title}</h1>`;
 ```
 
 When variables are injected into the template, they will be evaluated using the following rules.
@@ -381,38 +387,33 @@ html`Username: ${text(this.username)}`;
 // Incorrect escaping of HTML - vulnerable to injection attacks
 html`Username: ${this.username}`;
 
+// Escaping does not make URLs safe. Check for "javascript:" links yourself.
+html`<a href=${this.checkedUrl}>Website</a>`;
+
 // Correct escaping of attributes - automatic escaping
-html`<show-user username=${this.username}>`
+html`<show-user username=${this.username}></show-user>`
 
 // Correct escaping of attributes - manual escaping
-html`<show-user username="${attr(this.username)}>`
+html`<show-user username="${attr(this.username)}"></show-user>`
 
 // Incorrect escaping of attributes - vulnerable to attacks
-html`<show-user username="${this.username}>`
+html`<show-user username="${this.username}"></show-user>`
 
 // Correctly set a property to the number 5
-html`<login-form p:delay=${this.delay}></login-form>
+html`<login-form p:delay=${this.delay}></login-form>`
 
 // Incorrect property assignment - assigns a string instead
-html`<login-form p:delay="${this.delay}"></login-form>
+html`<login-form p:delay="${this.delay}"></login-form>`
 ```
 
-It is easy to trick this function into producing invalid HTML strings, especially when multiple values are stuck together.
+The rules look at the template text right before a value, even when it is not in a tag. Text that looks like an attribute gets quotes or a placeholder.
 
 ```js
-const onsetLabel = 'onset=';
-const onsetTime = 'immediate';
+// Makes: Total="5"
+html`Total=${5}`;
 
-// To potentially break this, have one variable start immediately after
-// another.
-const broken = `<div>${onsetLabel}${onsetTime}</div>`;
-// "<div>onset=1</div>"
-// It's because "onset=" is seen as an attribute.
-
-// The fix is to make sure the variables are not adjacent. Both of these
-// solutions work.
-const fixed1 = '<div><span>${text(onsetLabel)}</span>${text(onsetTime)}</div>`;
-const fixed2 = '<div>${text(onsetLabel)} ${text(onsetTime)}</div>`;
+// Makes: Total=5
+html`Total${'='}${5}`;
 ```
 
 ### `new Parsed()`
@@ -438,7 +439,7 @@ for (const thing of things) {
 
     if (thing instanceof Parsed) {
         // The second item is the orange with a click event handler
-        joined.append(thing);
+        joined.a(thing);
         console.log(joined.s); // apple<span onclick="1">orange</span>
         console.log(joined.v); // {1:click};
     }
@@ -449,6 +450,26 @@ The values that are functions can also all be bound to a specific context.
 
 ```
 parsed.b(this);
+```
+
+### `ref(ref): RefObject`
+
+Create a reference object. Its `ref` property is set to the element that has it as the `ref` attribute.
+
+* `ref: any` - The initial value for the ref object.
+
+```js
+customElements.define('my-element', class extends Wc {
+    divRef = ref(null);
+
+    render() {
+        return html`<div ref=${this.divRef}></div>`;
+    }
+
+    onUpdate() {
+        console.log('DIV element', this.divRef.ref);
+    }
+});
 ```
 
 ### `text(value: string): string`
@@ -532,28 +553,6 @@ this.state.list.push('test');
 this.state.list = [...this.state.list];
 ```
 
-**`this.ref(ref): RefObject`**
-
-Create a reference object that will get updated on updates when there's an element in the DOM with a matching `ref` attribute.
-
-* `ref: any` - The initial value for the ref object.
-
-```js
-customElements.define('my-element', class extends Wc {
-    onInit() {
-        this.divRef = this.ref();
-    }
-
-    render() {
-        return html`<div ref=${this.divRef}></div>`;
-    }
-
-    onUpdate() {
-        console.log('DIV element', this.divRef.ref);
-    }
-});
-```
-
 **`this.render()`**
 
 Returns a `Parsed` object that includes the HTML string to render and the mapping of data to add as event handlers and ref targets.
@@ -563,6 +562,10 @@ Warnings and Cautions
 ---------------------
 
 Remember, your element is still a subclass of [`HTMLElement`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement), so avoid overriding built-in methods, such as [`.remove()`](https://developer.mozilla.org/en-US/docs/Web/API/Element/remove). Failure to do so will cause unintended (usually catastrophic) problems.
+
+`Wc` renders into the element itself, so any children written inside of a `Wc` element are replaced. Use `Wcs` with a `<slot>` when a component needs children.
+
+The library can be imported without a DOM, such as on a server, but components only work in browsers. It needs [`Document.parseHTMLUnsafe()`](https://developer.mozilla.org/en-US/docs/Web/API/Document/parseHTMLUnsafe_static).
 
 There's no way to manually trigger updates by calling a method. If you work with deep objects, you can use immutable objects or update any property in your state. One easy way to do that is simply to keep a counter and increment it as necessary. This is not needed when using a shallow object for state.
 
@@ -579,10 +582,16 @@ This project is only possible due to the heroic work done by [pin705](https://gi
 * Removed the use of a shadow DOM from the main class.
 
 
+Development
+-----------
+
+`npm test` builds the library and tests it in Chrome using Cypress. Run `npx cypress install` first if npm did not install Cypress itself.
+
+
 License
 -------
 
-Published under the [MIT](https://github.com/pin705/cf-scraper-bypass/blob/main/LICENSE) license.
+Published under the [MIT](LICENSE) license.
 
 [nho]: https://github.com/anh-ld/nho
 [@pinjs/cona]: https://github.com/pin705/cona

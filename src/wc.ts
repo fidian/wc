@@ -3,14 +3,15 @@
  * size or extracted in order to expose the internal workings to the wiki.
  */
 
-import { apply } from './apply';
-import { Parsed } from './parsed';
+import { apply } from './apply.js';
+import { Base } from './base.js';
+import { Parsed } from './parsed.js';
 
 export interface State {
     [key: string]: any;
 }
 
-export class Wc extends HTMLElement {
+export class Wc extends Base {
     private _timeout?: ReturnType<typeof requestAnimationFrame> | null;
 
     // Lifecycle methods
